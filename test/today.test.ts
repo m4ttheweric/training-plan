@@ -165,6 +165,17 @@ describe("buildToday", () => {
     expect(v.plan.detailText).toBe("4-6 x 20-sec pickups at a comfortably fast turnover.");
   });
 
+  test("names a lift day's exercises from its label, alongside its detail", () => {
+    const lift: any = structuredClone(status);
+    lift.plan.glossary.push(
+      { term: "Squat", definition: "3 x Squat (Barbell)." },
+      { term: "light", definition: "Cut the load ~30%." });
+    lift.weeks[1].days[0].plan = { type: "lift", label: "Squat", detail: "light" };
+    const v = buildToday(lift, "2026-08-03", lookup);
+    expect(v.plan.detail).toBe("light");
+    expect(v.plan.detailText).toBe("3 x Squat (Barbell). Cut the load ~30%.");
+  });
+
   test("yields a null detailText for a plan carrying no glossary", () => {
     const noGlossary: any = structuredClone(status);
     delete noGlossary.plan.glossary;

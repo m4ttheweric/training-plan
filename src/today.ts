@@ -55,9 +55,11 @@ export function buildToday(status: any, todayIso: string, lookup: TodayLookup) {
 
   // A rest day has no prescription to state.
   const detail = day ? day.plan.detail ?? TYPE_TERM[day.plan.type] : undefined;
+  // A lift day's label ("Squat") is the glossary term holding its exercise list.
+  const terms = day?.plan.type === "lift" ? [day.plan.label, detail].filter(Boolean).join(" + ") : detail;
   const plan = day && day.plan.type !== "rest" ? {
     type: day.plan.type, miles: day.plan.miles, label: day.plan.label, detail,
-    detailText: detailText(status.plan.glossary, detail, day.plan.reps),
+    detailText: detailText(status.plan.glossary, terms, day.plan.reps),
   } : null;
 
   const phaseName = week

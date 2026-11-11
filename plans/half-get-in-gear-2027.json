@@ -1198,8 +1198,16 @@
       "definition": "Shakeout: very short, very easy jog to keep the legs loose. Should feel almost too easy."
     },
     {
-      "term": "+ Bench / + Dead",
-      "definition": "Short easy run before that day's lift. The run comes first."
+      "term": "Squat",
+      "definition": "Squat lift, 3 sets each: Squat (barbell), Squat (machine), Standing calf raise (Smith machine), Seated overhead press (dumbbell), Lat pulldown (cable), Bicep curl (cable), Triceps extension."
+    },
+    {
+      "term": "+ Bench",
+      "definition": "Short easy run first, then the bench lift, 3 sets each: Bench press (barbell), Pull-up (assisted), Bulgarian split squat, Lateral raise (dumbbell)."
+    },
+    {
+      "term": "+ Dead",
+      "definition": "Short easy run first, then the deadlift lift, 3 sets each: Deadlift (barbell), Incline bench press (barbell), Seated row (cable), TRX face pull."
     },
     {
       "term": "light",
