@@ -371,6 +371,15 @@
       "week": 8,
       "days": [
         {
+          "type": "run",
+          "miles": 3,
+          "detail": "easy"
+        },
+        {
+          "type": "lift",
+          "label": "Upper"
+        },
+        {
           "type": "long",
           "miles": 8
         },
@@ -381,21 +390,12 @@
         {
           "type": "run",
           "miles": 4,
-          "detail": "+ strides + Bench"
-        },
-        {
-          "type": "rest"
-        },
-        {
-          "type": "run",
-          "miles": 4,
           "detail": "hills",
-          "reps": 8
+          "reps": 7
         },
         {
-          "type": "run",
-          "miles": 2.5,
-          "detail": "+ Dead"
+          "type": "lift",
+          "label": "Dead"
         },
         {
           "type": "rest"
@@ -1208,6 +1208,10 @@
     {
       "term": "+ Dead",
       "definition": "Short easy run first, then the deadlift lift, 3 sets each: Deadlift (barbell), Incline bench press (barbell), Seated row (cable), TRX face pull."
+    },
+    {
+      "term": "Upper",
+      "definition": "Upper-body lift, 3 sets each: Bench press (barbell), Lat pulldown (cable) or Pull-up (assisted), Seated overhead press (dumbbell), Bicep curl (cable), Triceps extension."
     },
     {
       "term": "light",
