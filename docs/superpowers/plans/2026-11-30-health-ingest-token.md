@@ -151,4 +151,14 @@ Expected: `401`.
 Run: `curl -s -o /dev/null -w '%{http_code}' -X POST https://training.m4tthew.dev/api/ingest/health -H 'Content-Type: application/json' -d '{}'`
 Expected: `401` (it reached the app, not a 302 to Google), and `curl -sI https://training.m4tthew.dev/` still returns 302 to cloudflareaccess.com.
 
+Bun normalizes `..` before the app sees the path, so the edge is the only thing stopping traversal out of the bypass. Each of these must return `302`:
+
+```sh
+for p in '/api/ingest/../health' '/api/ingest/%2e%2e/health' '/api/ingest/%2e%2e/%2e%2e/'; do
+  curl -s -o /dev/null -w "$p %{http_code}\n" --path-as-is "https://training.m4tthew.dev$p"
+done
+```
+
+If any returns 200, remove the bypass application immediately.
+
 - [ ] **Step 5: Hand off the phone side.** Tell Matt the URL `https://training.m4tthew.dev/api/ingest/health` and where to find the token in `.env`, to add as `Authorization: Bearer <token>` in Health Auto Export.

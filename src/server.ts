@@ -3,7 +3,7 @@ import { getAuthUrl, exchangeCode, isStravaConfigured } from "./strava/client";
 import { syncActivities } from "./strava/sync";
 import { getActivities, getWeeklyStats, getActivityCount, getLastSyncedDate, getTokens, getSplitsForActivity, getLapsForActivity, getFeedbackForActivity, upsertFeedback, createFeedbackRequest, finishFeedbackRequest, getLatestFeedbackRequest, getActivityByStravaId, upsertDailyMetrics, getDailyMetricsWide, getDailyMetricsSummary, DB_PATH } from "./db";
 import { parseHealthExport } from "./health";
-import { checkIngestAuth } from "./ingest-auth";
+import { checkIngestRequest } from "./ingest-auth";
 import { getPlanStatus, getAvailablePlans } from "./plan";
 import { getRecovery } from "./recovery";
 import { getToday } from "./today";
@@ -461,10 +461,10 @@ const server = Bun.serve({
     }
 
     if (path === "/api/ingest/health") {
-      if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-      const auth = checkIngestAuth(req.headers.get("authorization"), process.env.HEALTH_INGEST_TOKEN);
-      if (auth === 404) return json({ error: "Not found" }, 404);
-      if (auth === 401) return json({ error: "Unauthorized" }, 401);
+      const check = checkIngestRequest(req.method, req.headers.get("authorization"), process.env.HEALTH_INGEST_TOKEN);
+      if (check === 404) return json({ error: "Not found" }, 404);
+      if (check === 405) return json({ error: "Method not allowed" }, 405);
+      if (check === 401) return json({ error: "Unauthorized" }, 401);
       return importHealth(req);
     }
 

@@ -12,3 +12,10 @@ export function checkIngestAuth(authorization: string | null, token: string | un
   if (a.length !== b.length) return 401;
   return timingSafeEqual(a, b) ? 200 : 401;
 }
+
+export function checkIngestRequest(method: string, authorization: string | null, token: string | undefined): 200 | 401 | 404 | 405 {
+  const auth = checkIngestAuth(authorization, token);
+  if (auth === 404) return 404;
+  if (method !== "POST") return 405;
+  return auth;
+}
