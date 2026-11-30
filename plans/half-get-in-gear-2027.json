@@ -411,12 +411,13 @@
         },
         {
           "type": "lift",
-          "label": "Squat"
+          "label": "Squat",
+          "detail": "light"
         },
         {
           "type": "run",
           "miles": 3,
-          "detail": "+ Bench"
+          "detail": "+ Bench lt"
         },
         {
           "type": "rest"
@@ -429,7 +430,7 @@
         {
           "type": "run",
           "miles": 2,
-          "detail": "+ Dead"
+          "detail": "+ Dead lt"
         },
         {
           "type": "rest"
