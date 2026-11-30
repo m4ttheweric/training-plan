@@ -35,7 +35,7 @@ if [ -s "$FAKE_CLAUDE_POST_FILE" ]; then
 fi
 `);
   chmodSync(join(bin, "claude"), 0o755);
-  const env = { ...process.env, HOME: dir, DATA_DIR: join(dir, "new/data"), PORT: String(port), HOST: "127.0.0.1", BASE_URL: "", PLAN_ID: "10k-oct-2026", FEEDBACK_ENABLED: "true", FEEDBACK_CLAUDE_ACCOUNT: "", STRAVA_CLIENT_ID: "", STRAVA_CLIENT_SECRET: "", STRAVA_ACCESS_TOKEN: "", STRAVA_REFRESH_TOKEN: "", FAKE_CLAUDE_POST_FILE: postPath, FAKE_CLAUDE_URL_FILE: urlPath, FAKE_CLAUDE_ARGS_FILE: argsPath };
+  const env = { ...process.env, HOME: dir, DATA_DIR: join(dir, "new/data"), PORT: String(port), HOST: "127.0.0.1", BASE_URL: "", PLAN_ID: "10k-oct-2026", FEEDBACK_ENABLED: "true", FEEDBACK_CLAUDE_ACCOUNT: "", STRAVA_CLIENT_ID: "", STRAVA_CLIENT_SECRET: "", STRAVA_ACCESS_TOKEN: "", STRAVA_REFRESH_TOKEN: "", FAKE_CLAUDE_POST_FILE: postPath, FAKE_CLAUDE_URL_FILE: urlPath, FAKE_CLAUDE_ARGS_FILE: argsPath, HEALTH_INGEST_TOKEN: "test-ingest-token" };
   const seed = Bun.spawnSync([process.execPath, "-e", `import { upsertActivity, insertLaps } from './src/db'; for (const [id,day] of [[123,'06'],[124,'08']]) upsertActivity({id,name:'Test run',type:'Run',sport_type:'Run',distance:4828,moving_time:1800,start_date:'2026-07-'+day+'T12:00:00Z',start_date_local:'2026-07-'+day+'T07:00:00',average_speed:2.682}); insertLaps(123, [{lap_index:1,distance:104,elapsed_time:20,moving_time:20,average_speed:5.2,max_speed:6.42,average_heartrate:133.6,max_heartrate:140,total_elevation_gain:0}]);`], { cwd: root, env, stdout: "pipe", stderr: "pipe" });
   if (seed.exitCode !== 0) throw new Error(new TextDecoder().decode(seed.stderr));
   proc = Bun.spawn([process.execPath, "src/server.ts"], { cwd: root, env, stdout: "pipe", stderr: "pipe" });
@@ -133,4 +133,29 @@ test("analysis retains the dashboard prescription for a run completed early", as
   expect(feedback.plan_date).toBe("2026-07-09");
   expect(feedback.prescribed_type).toBe("run");
   expect(feedback.prescribed_miles).toBe(3);
+});
+
+const sample = { data: { metrics: [{ name: "resting_heart_rate", units: "count/min", data: [{ date: "2026-11-01 00:00:00 -0600", qty: 58 }] }] } };
+const ingest = (auth: string | null, body: string) => fetch(base + "/api/ingest/health", {
+  method: "POST", body,
+  headers: { "Content-Type": "application/json", ...(auth ? { Authorization: auth } : {}) },
+});
+
+test("ingest rejects a missing or wrong token", async () => {
+  expect((await ingest(null, JSON.stringify(sample))).status).toBe(401);
+  expect((await ingest("Bearer wrong", JSON.stringify(sample))).status).toBe(401);
+});
+test("ingest stores metrics with a valid token", async () => {
+  const res = await ingest("Bearer test-ingest-token", JSON.stringify(sample));
+  expect(res.status).toBe(200);
+  expect((await res.json() as any).imported).toBeGreaterThan(0);
+});
+test("ingest answers 400 for a bad body, like /api/health", async () => {
+  expect((await ingest("Bearer test-ingest-token", "not json")).status).toBe(400);
+  const empty = await ingest("Bearer test-ingest-token", JSON.stringify({ data: { metrics: [] } }));
+  expect(empty.status).toBe(400);
+  expect((await empty.json() as any).error).toBe("No recognisable Health Auto Export metrics in body");
+});
+test("ingest only accepts POST", async () => {
+  expect((await fetch(base + "/api/ingest/health")).status).toBe(405);
 });

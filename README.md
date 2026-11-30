@@ -110,6 +110,10 @@ curl -X POST http://localhost:8081/api/health \
 
 Use the format `{ "data": { "metrics": [...] } }`; the parser supports daily quantity metrics, sleep stages, and heart-rate summaries. Without sleep data, the app omits unavailable recovery measurements. Importing writes to the local SQLite database.
 
+### Remote ingest
+
+To let Health Auto Export post from your phone while the app sits behind a sign-in gate, set `HEALTH_INGEST_TOKEN` (for example `openssl rand -hex 32`) and restart. Point the app's REST API automation at `<public url>/api/ingest/health` with the header `Authorization: Bearer <token>`. In Cloudflare Access, add a Bypass policy for the `/api/ingest` path only, so every other page keeps its sign-in. The route accepts only POST, answers 401 without a valid token, and does not exist while the token is unset.
+
 ## Configuration and local data
 
 | Variable | Default | Purpose |

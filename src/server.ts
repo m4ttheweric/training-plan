@@ -3,6 +3,7 @@ import { getAuthUrl, exchangeCode, isStravaConfigured } from "./strava/client";
 import { syncActivities } from "./strava/sync";
 import { getActivities, getWeeklyStats, getActivityCount, getLastSyncedDate, getTokens, getSplitsForActivity, getLapsForActivity, getFeedbackForActivity, upsertFeedback, createFeedbackRequest, finishFeedbackRequest, getLatestFeedbackRequest, getActivityByStravaId, upsertDailyMetrics, getDailyMetricsWide, getDailyMetricsSummary, DB_PATH } from "./db";
 import { parseHealthExport } from "./health";
+import { checkIngestAuth } from "./ingest-auth";
 import { getPlanStatus, getAvailablePlans } from "./plan";
 import { getRecovery } from "./recovery";
 import { getToday } from "./today";
@@ -23,6 +24,25 @@ const MIME: Record<string, string> = {
   ".png": "image/png",
   ".ico": "image/x-icon",
 };
+
+async function importHealth(req: Request): Promise<Response> {
+  try {
+    const rows = parseHealthExport(await req.json());
+    if (!rows.length) {
+      return json({ error: "No recognisable Health Auto Export metrics in body" }, 400);
+    }
+    const dates = rows.map((r) => r.date);
+    return json({
+      imported: upsertDailyMetrics(rows),
+      days: new Set(dates).size,
+      metrics: new Set(rows.map((r) => r.metric)).size,
+      first_date: dates.reduce((a, b) => (a < b ? a : b)),
+      last_date: dates.reduce((a, b) => (a > b ? a : b)),
+    });
+  } catch (e) {
+    return json({ error: String(e) }, 400);
+  }
+}
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -437,24 +457,15 @@ const server = Bun.serve({
         return json(getDailyMetricsWide({ after, before, metrics }));
       }
 
-      if (req.method === "POST") {
-        try {
-          const rows = parseHealthExport(await req.json());
-          if (!rows.length) {
-            return json({ error: "No recognisable Health Auto Export metrics in body" }, 400);
-          }
-          const dates = rows.map((r) => r.date);
-          return json({
-            imported: upsertDailyMetrics(rows),
-            days: new Set(dates).size,
-            metrics: new Set(rows.map((r) => r.metric)).size,
-            first_date: dates.reduce((a, b) => (a < b ? a : b)),
-            last_date: dates.reduce((a, b) => (a > b ? a : b)),
-          });
-        } catch (e) {
-          return json({ error: String(e) }, 400);
-        }
-      }
+      if (req.method === "POST") return importHealth(req);
+    }
+
+    if (path === "/api/ingest/health") {
+      if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      const auth = checkIngestAuth(req.headers.get("authorization"), process.env.HEALTH_INGEST_TOKEN);
+      if (auth === 404) return json({ error: "Not found" }, 404);
+      if (auth === 401) return json({ error: "Unauthorized" }, 401);
+      return importHealth(req);
     }
 
     if (path === "/api/today") {

@@ -8,3 +8,6 @@ data/
 .DS_Store
 logs/
 /training.db*
+
+.claude/worktrees/
+.superpowers/
